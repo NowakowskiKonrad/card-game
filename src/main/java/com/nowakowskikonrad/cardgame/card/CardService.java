@@ -1,6 +1,7 @@
 package com.nowakowskikonrad.cardgame.card;
 
 import com.nowakowskikonrad.cardgame.card.dto.CardResponse;
+import com.nowakowskikonrad.cardgame.common.exception.CardNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,7 +24,7 @@ public class CardService {
     @Transactional(readOnly = true)
     public CardResponse getCardById(Long id) {
         CardEntity cardEntity = cardRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Card with id: " + id + " not found."));
+                .orElseThrow(() -> new CardNotFoundException(id));
         return new CardResponse(cardEntity);
     }
 
