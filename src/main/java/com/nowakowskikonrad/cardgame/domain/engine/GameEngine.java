@@ -1,11 +1,17 @@
 package com.nowakowskikonrad.cardgame.domain.engine;
 
 import com.nowakowskikonrad.cardgame.domain.model.*;
+import com.nowakowskikonrad.cardgame.domain.model.commands.EndTurnCommand;
+import com.nowakowskikonrad.cardgame.domain.model.commands.GameCommand;
+import com.nowakowskikonrad.cardgame.domain.model.commands.PlayCardCommand;
 
 import java.util.*;
 
 public class GameEngine {
-    public GameEngine() {}
+    private List<Card> cardLibrary;
+    public GameEngine(List<Card> cardLibrary) {
+        this.cardLibrary = List.copyOf(cardLibrary);
+    }
 
     public GameState startNewGame (Player p1, Player p2, GameRules gameRules) {
         if (gameRules == null) gameRules = GameRules.standard();
@@ -34,7 +40,7 @@ public class GameEngine {
                 p1Hand,
                 new ArrayList<>(gameRules.maxDeckSize())
         );
-
+        ps1 = ps1.drawCards(gameRules.startingHandSize(), gameRules.maxInHand(), rng);
 
         PlayerState ps2 = new PlayerState(
                 p2.id(),
@@ -44,9 +50,7 @@ public class GameEngine {
                 p2Hand,
                 new ArrayList<>(gameRules.maxDeckSize())
         );
-
-        this.drawCards(ps1, gameRules.startingHandSize(), gameRules.maxInHand());
-        this.drawCards(ps2, gameRules.startingHandSize(), gameRules.maxInHand());
+        ps2 = ps2.drawCards(gameRules.startingHandSize(), gameRules.maxInHand(), rng);
 
         return new GameState(
                 UUID.randomUUID(),
@@ -54,32 +58,68 @@ public class GameEngine {
                 null,
                 ps1,
                 ps2,
-                Turn.PLAYER_ONE,
+                ps1.playerId(),
                 1,
                 gameRules,
                 seed
         );
     }
 
-    private void drawCards(PlayerState playerState, int amount, int maxInHand) {
-        while (amount > 0) {
-            if (playerState.drawPile().isEmpty()) {
-                if (playerState.discardPile().isEmpty())
-                    return;
+    public GameState makeMove(GameState gameState, GameCommand gameCommand) {
+        return switch (gameCommand) {
+            case PlayCardCommand cmd -> handlePlayCard(gameState, cmd);
+            case EndTurnCommand cmd -> handleEndTurn(gameState);
+        };
+    }
 
-                playerState.drawPile().addAll(playerState.discardPile());
-                Collections.shuffle(playerState.drawPile());
-                playerState.discardPile().clear();
-            }
+    private GameState handlePlayCard(GameState gameState, PlayCardCommand cmd) {
+        if (!gameState.activePlayerId().equals(cmd.casterId()))
+            throw new IllegalArgumentException("It's not your turn!");
 
-            CardInstance drawCard = playerState.drawPile().removeLast();
-            if (playerState.hand().size() < maxInHand) {
-                playerState.hand().add(drawCard);
-            } else {
-                playerState.discardPile().add(drawCard);
-            }
+        PlayerState caster = gameState.getPlayer(cmd.casterId());
+        PlayerState target = gameState.getPlayer(cmd.targetId());
 
-            amount -=1 ;
+        CardInstance playedCard = caster.hand().stream()
+                .filter(c -> c.card().equals(cmd.cardId()))
+                .findFirst()
+                .orElseThrow(IllegalArgumentException::new);
+
+        Card motherCard = cardLibrary.stream()
+                .filter(c -> c.id().equals(playedCard.card()))
+                .findFirst()
+                .orElseThrow(IllegalArgumentException::new);
+
+        int finalCost = Math.max(0, playedCard.manaModifier() + motherCard.manaCost());
+        if (caster.mana() < finalCost) {
+            throw new IllegalStateException("Caster has not enough mana.");
         }
+
+        int finalDamage = playedCard.damageModifier() + motherCard.damage();
+        caster = caster.spendMana(finalCost).discardCard(playedCard);
+
+        boolean selfCast = target.playerId().equals(caster.playerId());
+
+        if (selfCast) {
+            caster = caster.dealDamage(finalDamage);
+            target = caster;
+            gameState = gameState.withPlayer(caster);
+        } else {
+            target = target.dealDamage(finalDamage);
+            gameState = gameState.withPlayers(caster, target);
+        }
+
+        if (target.hp() <= 0) {
+            PlayerState winner = selfCast ? gameState.getOpponent(caster.playerId()) : caster;
+            return gameState.finishGame(winner);
+        }
+
+        if (caster.mana() == 0)
+            return handleEndTurn(gameState);
+
+        return gameState;
+    }
+
+    private GameState handleEndTurn(GameState gameState) {
+        return null;
     }
 }

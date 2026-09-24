@@ -9,6 +9,13 @@ public record GameRules(
         int maxInHand
 ) {
     public static GameRules standard() {
-        return new GameRules(30, 3, 30, 5, 3, 10);
+        return new GameRules(
+                30,
+                3,
+                30,
+                5,
+                3,
+                10
+        );
     }
 }
