@@ -8,11 +8,6 @@ import com.nowakowskikonrad.cardgame.domain.model.commands.PlayCardCommand;
 import java.util.*;
 
 public class GameEngine {
-    private List<Card> cardLibrary;
-    public GameEngine(List<Card> cardLibrary) {
-        this.cardLibrary = List.copyOf(cardLibrary);
-    }
-
     public GameState startNewGame (Player p1, Player p2, GameRules gameRules) {
         if (gameRules == null) gameRules = GameRules.standard();
 
@@ -84,17 +79,12 @@ public class GameEngine {
                 .findFirst()
                 .orElseThrow(IllegalArgumentException::new);
 
-        Card motherCard = cardLibrary.stream()
-                .filter(c -> c.id().equals(playedCard.card()))
-                .findFirst()
-                .orElseThrow(IllegalArgumentException::new);
-
-        int finalCost = Math.max(0, playedCard.manaModifier() + motherCard.manaCost());
+        int finalCost = Math.max(0, playedCard.baseMana() + playedCard.manaModifier());
         if (caster.mana() < finalCost) {
             throw new IllegalStateException("Caster has not enough mana.");
         }
 
-        int finalDamage = playedCard.damageModifier() + motherCard.damage();
+        int finalDamage = playedCard.baseDamage() + playedCard.damageModifier();
         caster = caster.spendMana(finalCost).discardCard(playedCard);
 
         boolean selfCast = target.playerId().equals(caster.playerId());

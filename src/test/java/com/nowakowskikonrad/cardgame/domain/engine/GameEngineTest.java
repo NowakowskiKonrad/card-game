@@ -25,7 +25,7 @@ public class GameEngineTest {
             new Card(HEAL_ID, "HEAL", 1,  -3)
     );
 
-    private final GameEngine engine = new GameEngine(cardLibrary);
+    private final GameEngine engine = new GameEngine();
 
     private GameState game(UUID activePlayer, int p1Hp, int p1Mana, List<CardInstance> p1Hand, int p2Hp) {
         PlayerState p1 = new PlayerState(P1_ID, p1Hp, p1Mana, List.of(), p1Hand, List.of());
@@ -79,7 +79,7 @@ public class GameEngineTest {
 
         for (int i = 0; i < deckSize; i++) {
             Card dummyCard = new Card(UUID.randomUUID(), Integer.toString(i), i + 1, i + 2);
-            dummyDeck.add(new CardInstance(dummyCard.id(), 0, 0));
+            dummyDeck.add(new CardInstance(dummyCard.id(), "", 0, 0, 0, 0));
         }
 
         return new Player(UUID.randomUUID(), name, dummyDeck);
@@ -96,8 +96,15 @@ public class GameEngineTest {
     })
     void shouldExecutePlayCardForVariousInputs(int targetHp, int dmgMod, int expectedHp, int expectedMana) {
         // GIVEN
-        CardInstance fireball = new CardInstance(FIREBALL_ID, dmgMod, 0);
-        GameState state = game(P1_ID, 30, 3, List.of(fireball), targetHp);
+        CardInstance fireball = new CardInstance(
+                FIREBALL_ID,
+                "FIREBALL",
+                4,
+                3,
+                dmgMod,
+                0
+        );
+        GameState state = game(P1_ID, 30, 4, List.of(fireball), targetHp);
         PlayCardCommand cmd = new PlayCardCommand(P1_ID, P2_ID, FIREBALL_ID);
 
         // WHEN
@@ -117,7 +124,14 @@ public class GameEngineTest {
     @Test
     void shouldFinishGameWhenTargetHpReachesZero() {
         // GIVEN
-        CardInstance fireball = new CardInstance(FIREBALL_ID, 999, 0);
+        CardInstance fireball = new CardInstance(
+                FIREBALL_ID,
+                "FIREBALL",
+                999,
+                0,
+                0,
+                0
+        );
         GameState state = game(P1_ID, 30, 3, List.of(fireball), 4);
         GameCommand cmd = new PlayCardCommand(P1_ID, P2_ID, fireball.card());
 
@@ -132,7 +146,14 @@ public class GameEngineTest {
     @Test
     void shouldAwardWinToOpponentOnSuicide() {
         // GIVEN
-        CardInstance fireball = new CardInstance(FIREBALL_ID, 999, 0);
+        CardInstance fireball = new CardInstance(
+                FIREBALL_ID,
+                "FIREBALL",
+                999,
+                0,
+                0,
+                0
+        );
         GameState state = game(P1_ID, 30, 3, List.of(fireball), 4);
         GameCommand cmd = new PlayCardCommand(P1_ID, P1_ID, fireball.card());
 
@@ -147,7 +168,7 @@ public class GameEngineTest {
     @Test
     void shouldModifyHpAndManaOnSelfHeal() {
         // GIVEN
-        CardInstance heal = new CardInstance(HEAL_ID, 0, 0);
+        CardInstance heal = new CardInstance(HEAL_ID, "HEAL", -3, 1, 0, 0);
         GameState state = game(P1_ID, 10, 3, List.of(heal), 4);
         GameCommand cmd = new PlayCardCommand(P1_ID, P1_ID, heal.card());
 
@@ -169,7 +190,7 @@ public class GameEngineTest {
     @Test
     void shouldNotAllowManaCostToGoBelowZero() {
         // GIVEN
-        CardInstance fireball = new CardInstance(FIREBALL_ID, 0, -999);
+        CardInstance fireball = new CardInstance(FIREBALL_ID, "FIREBALL", 0, -999, 0, 0);
         GameState state = game(P1_ID, 30, 3, List.of(fireball), 4);
         GameCommand cmd = new PlayCardCommand(P1_ID, P2_ID, fireball.card());
 
@@ -184,7 +205,14 @@ public class GameEngineTest {
     @Test
     void shouldThrowWhenNotActivePlayerTurn() {
         // GIVEN
-        CardInstance fireball = new CardInstance(FIREBALL_ID, 0, 0);
+        CardInstance fireball = new CardInstance(
+                FIREBALL_ID,
+                "FIREBALL",
+                0,
+                0,
+                0,
+                0
+        );
         GameState state = game(P2_ID, 30, 3, List.of(fireball), 20);
         PlayCardCommand cmd = new PlayCardCommand(P1_ID, P2_ID, FIREBALL_ID);
 
@@ -194,7 +222,14 @@ public class GameEngineTest {
 
     @Test
     void shouldThrowWhenNotEnoughMana() {
-        CardInstance fireball = new CardInstance(FIREBALL_ID, 0, 0);
+        CardInstance fireball = new CardInstance(
+                FIREBALL_ID,
+                "FIREBALL",
+                0,
+                999,
+                0,
+                0
+        );
         GameState state = game(P1_ID, 30, 1, List.of(fireball), 20);
         PlayCardCommand cmd = new PlayCardCommand(P1_ID, P2_ID, FIREBALL_ID);
 
