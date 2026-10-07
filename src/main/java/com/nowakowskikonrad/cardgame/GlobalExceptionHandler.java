@@ -27,7 +27,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(CardInstanceNotFoundException.class)
     public ProblemDetail handleCardInstanceNotFound(CardInstanceNotFoundException ex) {
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
-        problemDetail.setTitle("Player not found.");
+        problemDetail.setTitle("Card instance not found.");
         return problemDetail;
     }
 }
