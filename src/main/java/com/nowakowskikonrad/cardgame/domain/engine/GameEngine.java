@@ -81,7 +81,7 @@ public class GameEngine {
 
         int finalCost = Math.max(0, playedCard.baseMana() + playedCard.manaModifier());
         if (caster.mana() < finalCost) {
-            throw new IllegalStateException("Caster has not enough mana.");
+            throw new IllegalStateException("Caster has not enough mana."); //TODO: REMOVE EXCEPTIONS
         }
 
         int finalDamage = playedCard.baseDamage() + playedCard.damageModifier();
