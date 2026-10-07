@@ -1,0 +1,246 @@
+package com.nowakowskikonrad.cardgame.domain.engine;
+
+import com.nowakowskikonrad.cardgame.domain.model.*;
+import com.nowakowskikonrad.cardgame.domain.model.commands.GameCommand;
+import com.nowakowskikonrad.cardgame.domain.model.commands.PlayCardCommand;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+public class GameEngineTest {
+    private final UUID P1_ID = UUID.randomUUID();
+    private final UUID P2_ID = UUID.randomUUID();
+
+    private final UUID FIREBALL_ID = UUID.randomUUID();
+    private final UUID HEAL_ID = UUID.randomUUID();
+
+    private final List<Card> cardLibrary = List.of(
+            new Card(FIREBALL_ID, "FIREBALL", 2,  4),
+            new Card(HEAL_ID, "HEAL", 1,  -3)
+    );
+
+    private final GameEngine engine = new GameEngine();
+
+    private GameState game(UUID activePlayer, int p1Hp, int p1Mana, List<CardInstance> p1Hand, int p2Hp) {
+        PlayerState p1 = new PlayerState(P1_ID, p1Hp, p1Mana, List.of(), p1Hand, List.of());
+        PlayerState p2 = new PlayerState(P2_ID, p2Hp, 3, List.of(), List.of(), List.of());
+        return new GameState(
+                UUID.randomUUID(),
+                GameStatus.IN_PROGRESS,
+                null,
+                p1,
+                p2,
+                activePlayer,
+                1,
+                null,
+                0L
+        );
+    }
+
+    @Test
+    void shouldStartNewGameWithCorrectInitialState() {
+        // GIVEN
+        GameRules rules = GameRules.standard();
+
+        Player p1 = createDummyPlayer("P1", rules.minDeckSize());
+        Player p2 = createDummyPlayer("P2", rules.minDeckSize());
+
+        // WHEN
+        GameState state = engine.startNewGame(p1, p2, rules);
+
+        // THEN
+        assertNotNull(state.gameId());
+        assertNotNull(state.gameRules());
+        assertEquals(GameStatus.IN_PROGRESS, state.status());
+        assertEquals(p1.id(), state.activePlayerId());
+        assertEquals(1, state.turnNumber());
+
+        PlayerState state1 = state.playerOne();
+        assertEquals(rules.startingHp(), state1.hp());
+        assertEquals(rules.startingMana(), state1.mana());
+        assertEquals(rules.startingHandSize(), state1.hand().size(), "Wrong amount of cards in hand for player 1!");
+        assertEquals(rules.minDeckSize() - rules.startingHandSize(), state1.drawPile().size(), "Wrong size of draw pile for player 1!");
+
+        PlayerState state2 = state.playerTwo();
+        assertEquals(rules.startingHp(), state2.hp());
+        assertEquals(rules.startingMana(), state2.mana());
+        assertEquals(rules.startingHandSize(), state2.hand().size(), "Wrong amount of cards in hand for player 2!");
+        assertEquals(rules.minDeckSize() - rules.startingHandSize(), state2.drawPile().size(), "Wrong size of draw pile for player 2!");
+    }
+
+    private Player createDummyPlayer(String name, int deckSize) {
+        List<CardInstance> dummyDeck = new ArrayList<>(deckSize);
+
+        for (int i = 0; i < deckSize; i++) {
+            Card dummyCard = new Card(UUID.randomUUID(), Integer.toString(i), i + 1, i + 2);
+            dummyDeck.add(new CardInstance(dummyCard.id(), "", 0, 0, 0, 0));
+        }
+
+        return new Player(UUID.randomUUID(), name, dummyDeck);
+    }
+
+    @ParameterizedTest(name = "Start HP: {0}, DmgMod: {1} -> Expected HP: {2}, Expected Mana: {3}")
+    @CsvSource({
+         // targetHp,    dmgMod, expectedHp,  expectedMana
+            "20,         0,      16,          1",
+            "20,         2,      14,          1",
+            "20,        -2,      18,          1",
+            "4,          0,       0,          1",
+            "3,          0,      -1,          1"
+    })
+    void shouldExecutePlayCardForVariousInputs(int targetHp, int dmgMod, int expectedHp, int expectedMana) {
+        // GIVEN
+        CardInstance fireball = new CardInstance(
+                FIREBALL_ID,
+                "FIREBALL",
+                4,
+                3,
+                dmgMod,
+                0
+        );
+        GameState state = game(P1_ID, 30, 4, List.of(fireball), targetHp);
+        PlayCardCommand cmd = new PlayCardCommand(P1_ID, P2_ID, FIREBALL_ID);
+
+        // WHEN
+        GameState result = engine.makeMove(state, cmd);
+
+        // THEN
+        PlayerState target = result.getPlayer(P2_ID);
+        PlayerState caster = result.getPlayer(P1_ID);
+
+        assertEquals(expectedHp, target.hp());
+        assertEquals(expectedMana, caster.mana());
+        assertTrue(caster.hand().isEmpty());
+        assertEquals(1, caster.discardPile().size());
+        assertTrue(caster.drawPile().isEmpty());
+    }
+
+    @Test
+    void shouldFinishGameWhenTargetHpReachesZero() {
+        // GIVEN
+        CardInstance fireball = new CardInstance(
+                FIREBALL_ID,
+                "FIREBALL",
+                999,
+                0,
+                0,
+                0
+        );
+        GameState state = game(P1_ID, 30, 3, List.of(fireball), 4);
+        GameCommand cmd = new PlayCardCommand(P1_ID, P2_ID, fireball.card());
+
+        // WHEN
+        GameState result = engine.makeMove(state, cmd);
+
+        // THEN
+        assertEquals(GameStatus.FINISHED, result.status());
+        assertEquals(P1_ID, result.winner());
+    }
+
+    @Test
+    void shouldAwardWinToOpponentOnSuicide() {
+        // GIVEN
+        CardInstance fireball = new CardInstance(
+                FIREBALL_ID,
+                "FIREBALL",
+                999,
+                0,
+                0,
+                0
+        );
+        GameState state = game(P1_ID, 30, 3, List.of(fireball), 4);
+        GameCommand cmd = new PlayCardCommand(P1_ID, P1_ID, fireball.card());
+
+        // WHEN
+        GameState result = engine.makeMove(state, cmd);
+
+        // THEN
+        assertEquals(GameStatus.FINISHED, result.status());
+        assertEquals(P2_ID, result.winner());
+    }
+
+    @Test
+    void shouldModifyHpAndManaOnSelfHeal() {
+        // GIVEN
+        CardInstance heal = new CardInstance(HEAL_ID, "HEAL", -3, 1, 0, 0);
+        GameState state = game(P1_ID, 10, 3, List.of(heal), 4);
+        GameCommand cmd = new PlayCardCommand(P1_ID, P1_ID, heal.card());
+
+        // WHEN
+        GameState result = engine.makeMove(state, cmd);
+
+        // THEN
+        PlayerState caster = result.getPlayer(P1_ID);
+        assertEquals(13, caster.hp());
+        assertEquals(2, caster.mana());
+        assertTrue(caster.hand().isEmpty());
+
+        PlayerState opponent = result.getPlayer(P2_ID);
+        assertEquals(4, opponent.hp());
+        assertEquals(3, opponent.mana());
+        assertTrue(opponent.hand().isEmpty());
+    }
+
+    @Test
+    void shouldNotAllowManaCostToGoBelowZero() {
+        // GIVEN
+        CardInstance fireball = new CardInstance(FIREBALL_ID, "FIREBALL", 0, -999, 0, 0);
+        GameState state = game(P1_ID, 30, 3, List.of(fireball), 4);
+        GameCommand cmd = new PlayCardCommand(P1_ID, P2_ID, fireball.card());
+
+        // WHEN
+        GameState result = engine.makeMove(state, cmd);
+
+        // THEN
+        PlayerState caster = result.getPlayer(P1_ID);
+        assertEquals(3, caster.mana());
+    }
+
+    @Test
+    void shouldThrowWhenNotActivePlayerTurn() {
+        // GIVEN
+        CardInstance fireball = new CardInstance(
+                FIREBALL_ID,
+                "FIREBALL",
+                0,
+                0,
+                0,
+                0
+        );
+        GameState state = game(P2_ID, 30, 3, List.of(fireball), 20);
+        PlayCardCommand cmd = new PlayCardCommand(P1_ID, P2_ID, FIREBALL_ID);
+
+        // WHEN + THEN
+        assertThrows(IllegalArgumentException.class, () -> engine.makeMove(state, cmd));
+    }
+
+    @Test
+    void shouldThrowWhenNotEnoughMana() {
+        CardInstance fireball = new CardInstance(
+                FIREBALL_ID,
+                "FIREBALL",
+                0,
+                999,
+                0,
+                0
+        );
+        GameState state = game(P1_ID, 30, 1, List.of(fireball), 20);
+        PlayCardCommand cmd = new PlayCardCommand(P1_ID, P2_ID, FIREBALL_ID);
+
+        assertThrows(IllegalStateException.class, () -> engine.makeMove(state, cmd));
+    }
+
+    @Test
+    void shouldThrowWhenCardNotInHand() {
+        GameState state = game(P1_ID, 30, 3, List.of(), 20);
+        PlayCardCommand cmd = new PlayCardCommand(P1_ID, P2_ID, FIREBALL_ID);
+
+        assertThrows(IllegalArgumentException.class, () -> engine.makeMove(state, cmd));
+    }
+}
