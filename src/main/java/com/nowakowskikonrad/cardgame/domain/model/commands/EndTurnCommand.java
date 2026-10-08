@@ -1,5 +1,4 @@
 package com.nowakowskikonrad.cardgame.domain.model.commands;
 
-import java.util.UUID;
-
+// TODO: Add UUID of player that's requesting the command
 public record EndTurnCommand() implements GameCommand {}

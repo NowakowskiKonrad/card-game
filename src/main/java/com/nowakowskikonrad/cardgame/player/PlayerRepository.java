@@ -8,4 +8,6 @@ import java.util.UUID;
 public interface PlayerRepository extends JpaRepository<PlayerEntity, Long> {
     Optional<PlayerEntity> findByPublicId(UUID publicId);
     boolean existsByPublicId(UUID publicId);
+
+    PlayerEntity getByPublicId(UUID uuid);
 }
