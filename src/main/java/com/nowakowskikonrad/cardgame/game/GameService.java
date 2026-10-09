@@ -12,6 +12,7 @@ import com.nowakowskikonrad.cardgame.gamematch.GameMatchEntity;
 import com.nowakowskikonrad.cardgame.gamematch.GameMatchRepository;
 import com.nowakowskikonrad.cardgame.player.PlayerEntity;
 import com.nowakowskikonrad.cardgame.player.PlayerRepository;
+import io.vavr.control.Either;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,12 +31,20 @@ public class GameService {
     private final GameLogRepository gameLogRepository;
 
     @Transactional
-    public UUID startMatch(UUID player1, UUID player2) {
+    public Either<GameError, UUID> startMatch(UUID player1, UUID player2) {
         PlayerEntity playerOneEntity = getPlayerEntity(player1);
         PlayerEntity playerTwoEntity = getPlayerEntity(player2);
         Player newPlayerOne = getDomainPlayer(playerOneEntity);
         Player newPlayerTwo = getDomainPlayer(playerTwoEntity);
-        GameState newGame = gameEngine.startNewGame(newPlayerOne, newPlayerTwo, GameRules.standard());
+        Either<GameError, GameState> newGameEither = gameEngine.startNewGame(
+                newPlayerOne,
+                newPlayerTwo,
+                GameRules.standard()
+        );
+
+        if (newGameEither.isLeft()) {
+            return Either.left(newGameEither.getLeft());
+        }
 
         GameMatchEntity newMatch = new GameMatchEntity(
                 null,
@@ -44,29 +53,37 @@ public class GameService {
                 playerTwoEntity,
                 GameStatus.IN_PROGRESS,
                 null,
-                newGame,
+                newGameEither.get(),
                 Instant.now(),
                 Instant.now());
 
         gameMatchRepository.save(newMatch);
 
-        return newMatch.getPublicId();
+        return Either.right(newMatch.getPublicId());
     }
 
     @Transactional
-    public UUID makeMove(UUID gameId, GameCommand command) {
+    public Either<GameError, UUID> makeMove(UUID gameId, GameCommand command) {
         GameMatchEntity currentMatchEntity = gameMatchRepository.findByPublicId(gameId);
         GameState currentState = currentMatchEntity.getGameStateJson();
 
-        GameState nextState = gameEngine.makeMove(currentState, command);
+        Either<GameError, GameState> eitherState = gameEngine.makeMove(currentState, command);
+        if (eitherState.isLeft()) {
+            return Either.left(eitherState.getLeft());
+        }
+        GameState nextState = eitherState.get();
         GameMatchEntity nextMatchEntity = currentMatchEntity.fromDomainState(nextState);
 
         gameMatchRepository.save(nextMatchEntity);
-        PlayerEntity activePlayer = playerRepository.getByPublicId(currentState.activePlayerId());
-        // TODO: After updating domain code request the UUID of player from command
+        PlayerEntity activePlayer = playerRepository.getByPublicId(command.playerId());
+
+        Long nextSequenceNumber = gameLogRepository.findFirstByGameMatchOrderBySequenceNumberDesc(currentMatchEntity)
+                .map(l -> l.getSequenceNumber() + 1L)
+                .orElse(1L);
+
         GameLogEntity gameLog = new GameLogEntity(
                 null,
-                0L,
+                nextSequenceNumber,
                 nextMatchEntity,
                 activePlayer,
                 command,
@@ -74,7 +91,7 @@ public class GameService {
         );
         gameLogRepository.save(gameLog);
 
-        return nextMatchEntity.getPublicId();
+        return Either.right(nextMatchEntity.getPublicId());
     }
 
     private PlayerEntity getPlayerEntity(UUID playerId) {
