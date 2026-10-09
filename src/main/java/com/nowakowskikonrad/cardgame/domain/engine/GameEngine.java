@@ -4,15 +4,16 @@ import com.nowakowskikonrad.cardgame.domain.model.*;
 import com.nowakowskikonrad.cardgame.domain.model.commands.EndTurnCommand;
 import com.nowakowskikonrad.cardgame.domain.model.commands.GameCommand;
 import com.nowakowskikonrad.cardgame.domain.model.commands.PlayCardCommand;
+import io.vavr.control.Either;
 
 import java.util.*;
 
 public class GameEngine {
-    public GameState startNewGame (Player p1, Player p2, GameRules gameRules) {
+    public Either<GameError, GameState> startNewGame (Player p1, Player p2, GameRules gameRules) {
         if (gameRules == null) gameRules = GameRules.standard();
 
         if (p1.deck().size() < gameRules.minDeckSize() || p2.deck().size() < gameRules.minDeckSize()) {
-            throw new IllegalArgumentException("Deck cannot be smaller than " + gameRules.minDeckSize() + " cards.");
+            return Either.left(new GameError.DeckTooSmall());
         }
 
         long seed = new Random().nextLong();
@@ -47,7 +48,7 @@ public class GameEngine {
         );
         ps2 = ps2.drawCards(gameRules.startingHandSize(), gameRules.maxInHand(), rng);
 
-        return new GameState(
+        return Either.right(new GameState(
                 UUID.randomUUID(),
                 GameStatus.IN_PROGRESS,
                 null,
@@ -57,31 +58,37 @@ public class GameEngine {
                 1,
                 gameRules,
                 seed
-        );
+        ));
     }
 
-    public GameState makeMove(GameState gameState, GameCommand gameCommand) {
+    public Either<GameError, GameState> makeMove(GameState gameState, GameCommand gameCommand) {
         return switch (gameCommand) {
             case PlayCardCommand cmd -> handlePlayCard(gameState, cmd);
-            case EndTurnCommand cmd -> handleEndTurn(gameState);
+            case EndTurnCommand cmd -> handleEndTurn(gameState, cmd);
         };
     }
 
-    private GameState handlePlayCard(GameState gameState, PlayCardCommand cmd) {
-        if (!gameState.activePlayerId().equals(cmd.casterId()))
-            throw new IllegalArgumentException("It's not your turn!");
+    private Either<GameError, GameState> handlePlayCard(GameState gameState, PlayCardCommand cmd) {
+        if (!gameState.activePlayerId().equals(cmd.playerId())) {
+            return Either.left(new GameError.NotPlayerTurn());
+        }
 
-        PlayerState caster = gameState.getPlayer(cmd.casterId());
+        PlayerState caster = gameState.getPlayer(cmd.playerId());
         PlayerState target = gameState.getPlayer(cmd.targetId());
 
-        CardInstance playedCard = caster.hand().stream()
+        Optional<CardInstance> playedCardOpt = caster.hand().stream()
                 .filter(c -> c.card().equals(cmd.cardId()))
-                .findFirst()
-                .orElseThrow(IllegalArgumentException::new);
+                .findFirst();
+
+        if (playedCardOpt.isEmpty()) {
+            return Either.left(new GameError.CardNotFoundInHand());
+        }
+
+        CardInstance playedCard = playedCardOpt.get();
 
         int finalCost = Math.max(0, playedCard.baseMana() + playedCard.manaModifier());
         if (caster.mana() < finalCost) {
-            throw new IllegalStateException("Caster has not enough mana."); //TODO: REMOVE EXCEPTIONS
+            return Either.left(new GameError.NotEnoughMana());
         }
 
         int finalDamage = playedCard.baseDamage() + playedCard.damageModifier();
@@ -100,16 +107,28 @@ public class GameEngine {
 
         if (target.hp() <= 0) {
             PlayerState winner = selfCast ? gameState.getOpponent(caster.playerId()) : caster;
-            return gameState.finishGame(winner);
+            return Either.right(gameState.finishGame(winner));
         }
 
         if (caster.mana() == 0)
-            return handleEndTurn(gameState);
+            return handleEndTurn(gameState, cmd);
 
-        return gameState;
+        return Either.right(gameState);
     }
 
-    private GameState handleEndTurn(GameState gameState) {
-        return null;
+    private Either<GameError, GameState> handleEndTurn(GameState gameState, GameCommand cmd) {
+        if (cmd.playerId().equals(gameState.activePlayerId()))
+            return Either.left(new GameError.NotPlayerTurn());
+
+        Random rng = new Random(gameState.initialSeed() + gameState.turnNumber());
+
+        PlayerState activePlayer = gameState.getActivePlayer();
+        PlayerState newPlayerState = activePlayer
+                .drawCards(gameState.gameRules().startingHandSize(), gameState.gameRules().maxInHand(), rng)
+                .withStats(activePlayer.hp(), gameState.gameRules().startingMana());
+
+        GameState newGameState = gameState.withPlayer(newPlayerState).advanceTurn();
+
+        return Either.right(newGameState);
     }
 }

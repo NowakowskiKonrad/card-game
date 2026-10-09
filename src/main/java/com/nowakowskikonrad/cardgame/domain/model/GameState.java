@@ -43,7 +43,21 @@ public record GameState(
         return new GameState(gameId, GameStatus.FINISHED, winner.playerId(), playerOne, playerTwo, activePlayerId, turnNumber, gameRules, initialSeed);
     }
 
-    public GameState incrementTurn() {
-        return new GameState(gameId, status, winner, playerOne, playerTwo, activePlayerId, turnNumber + 1, gameRules, initialSeed);
+    public GameState advanceTurn() {
+        UUID nextPlayer;
+        if (this.activePlayerId == this.playerOne.playerId()) {
+            nextPlayer = this.playerTwo.playerId();
+        } else {
+            nextPlayer = this.playerOne.playerId();
+        }
+        return new GameState(gameId, status, winner, playerOne, playerTwo, nextPlayer, turnNumber + 1, gameRules, initialSeed);
+    }
+
+    public PlayerState getActivePlayer() {
+        if (this.activePlayerId == this.playerOne.playerId()) {
+            return this.playerOne();
+        } else {
+            return this.playerTwo();
+        }
     }
 }
