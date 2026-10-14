@@ -3,6 +3,7 @@ package com.nowakowskikonrad.cardgame.domain.engine;
 import com.nowakowskikonrad.cardgame.domain.model.*;
 import com.nowakowskikonrad.cardgame.domain.model.commands.GameCommand;
 import com.nowakowskikonrad.cardgame.domain.model.commands.PlayCardCommand;
+import io.vavr.control.Either;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -52,7 +53,7 @@ public class GameEngineTest {
         Player p2 = createDummyPlayer("P2", rules.minDeckSize());
 
         // WHEN
-        GameState state = engine.startNewGame(p1, p2, rules);
+        GameState state = engine.startNewGame(p1, p2, rules).get();
 
         // THEN
         assertNotNull(state.gameId());
@@ -108,7 +109,7 @@ public class GameEngineTest {
         PlayCardCommand cmd = new PlayCardCommand(P1_ID, P2_ID, FIREBALL_ID);
 
         // WHEN
-        GameState result = engine.makeMove(state, cmd);
+        GameState result = engine.makeMove(state, cmd).get();
 
         // THEN
         PlayerState target = result.getPlayer(P2_ID);
@@ -136,7 +137,7 @@ public class GameEngineTest {
         GameCommand cmd = new PlayCardCommand(P1_ID, P2_ID, fireball.card());
 
         // WHEN
-        GameState result = engine.makeMove(state, cmd);
+        GameState result = engine.makeMove(state, cmd).get();
 
         // THEN
         assertEquals(GameStatus.FINISHED, result.status());
@@ -158,7 +159,7 @@ public class GameEngineTest {
         GameCommand cmd = new PlayCardCommand(P1_ID, P1_ID, fireball.card());
 
         // WHEN
-        GameState result = engine.makeMove(state, cmd);
+        GameState result = engine.makeMove(state, cmd).get();
 
         // THEN
         assertEquals(GameStatus.FINISHED, result.status());
@@ -173,7 +174,7 @@ public class GameEngineTest {
         GameCommand cmd = new PlayCardCommand(P1_ID, P1_ID, heal.card());
 
         // WHEN
-        GameState result = engine.makeMove(state, cmd);
+        GameState result = engine.makeMove(state, cmd).get();
 
         // THEN
         PlayerState caster = result.getPlayer(P1_ID);
@@ -195,7 +196,7 @@ public class GameEngineTest {
         GameCommand cmd = new PlayCardCommand(P1_ID, P2_ID, fireball.card());
 
         // WHEN
-        GameState result = engine.makeMove(state, cmd);
+        GameState result = engine.makeMove(state, cmd).get();
 
         // THEN
         PlayerState caster = result.getPlayer(P1_ID);
@@ -203,7 +204,7 @@ public class GameEngineTest {
     }
 
     @Test
-    void shouldThrowWhenNotActivePlayerTurn() {
+    void shouldReturnNotPlayerTurnErrorWhenNotActivePlayer() {
         // GIVEN
         CardInstance fireball = new CardInstance(
                 FIREBALL_ID,
@@ -216,12 +217,17 @@ public class GameEngineTest {
         GameState state = game(P2_ID, 30, 3, List.of(fireball), 20);
         PlayCardCommand cmd = new PlayCardCommand(P1_ID, P2_ID, FIREBALL_ID);
 
-        // WHEN + THEN
-        assertThrows(IllegalArgumentException.class, () -> engine.makeMove(state, cmd));
+        // WHEN
+        Either<GameError, GameState> result = engine.makeMove(state, cmd);
+
+        // THEN
+        assertTrue(result.isLeft());
+        assertEquals(new GameError.NotPlayerTurn(), result.getLeft());
     }
 
     @Test
-    void shouldThrowWhenNotEnoughMana() {
+    void shouldReturnNotEnoughManaErrorWhenManaIsTooLow() {
+        // GIVEN
         CardInstance fireball = new CardInstance(
                 FIREBALL_ID,
                 "FIREBALL",
@@ -233,14 +239,45 @@ public class GameEngineTest {
         GameState state = game(P1_ID, 30, 1, List.of(fireball), 20);
         PlayCardCommand cmd = new PlayCardCommand(P1_ID, P2_ID, FIREBALL_ID);
 
-        assertThrows(IllegalStateException.class, () -> engine.makeMove(state, cmd));
+        // WHEN
+        Either<GameError, GameState> result = engine.makeMove(state, cmd);
+
+        // THEN
+        assertTrue(result.isLeft());
+        assertEquals(new GameError.NotEnoughMana(), result.getLeft());
     }
 
     @Test
-    void shouldThrowWhenCardNotInHand() {
+    void shouldReturnCardNotFoundErrorWhenCardNotInHand() {
         GameState state = game(P1_ID, 30, 3, List.of(), 20);
         PlayCardCommand cmd = new PlayCardCommand(P1_ID, P2_ID, FIREBALL_ID);
 
-        assertThrows(IllegalArgumentException.class, () -> engine.makeMove(state, cmd));
+        // WHEN
+        Either<GameError, GameState> result = engine.makeMove(state, cmd);
+
+        // THEN
+        assertTrue(result.isLeft());
+        assertEquals(new GameError.CardNotFoundInHand(), result.getLeft());
+    }
+
+    @ParameterizedTest(name = "P1 deck size: {0}, P2 deck size: {1} -> Expected DeckTooSmall")
+    @CsvSource({
+            "4, 5",
+            "5, 4",
+            "3, 3"
+    })
+    void shouldReturnDeckTooSmallErrorWhenAnyPlayerHasInsufficientDeckSize(int p1DeckSize, int p2DeckSize) {
+        // GIVEN
+        GameRules rules = GameRules.standard();
+
+        Player p1 = createDummyPlayer("P1", p1DeckSize);
+        Player p2 = createDummyPlayer("P2", p2DeckSize);
+
+        // WHEN
+        Either<GameError, GameState> result = engine.startNewGame(p1, p2, rules);
+
+        // THEN
+        assertTrue(result.isLeft());
+        assertEquals(new GameError.DeckTooSmall(), result.getLeft());
     }
 }
