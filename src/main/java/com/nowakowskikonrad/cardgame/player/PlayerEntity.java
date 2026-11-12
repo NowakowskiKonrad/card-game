@@ -1,5 +1,6 @@
 package com.nowakowskikonrad.cardgame.player;
 
+import com.nowakowskikonrad.cardgame.user.UserEntity;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -18,6 +19,9 @@ public class PlayerEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @OneToOne
+    UserEntity user;
 
     @Column(nullable = false, unique = true)
     private UUID publicId;
