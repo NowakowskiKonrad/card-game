@@ -30,4 +30,18 @@ public sealed interface GameError {
             return "Deck too small to start the game!";
         }
     }
+
+    record GameEnded() implements GameError {
+        @Override
+        public String message() {
+            return "The game already ended.";
+        }
+    }
+
+    record PlayerNotInGame() implements GameError {
+        @Override
+        public String message() {
+            return "The player is not a part of game!";
+        }
+    }
 }
