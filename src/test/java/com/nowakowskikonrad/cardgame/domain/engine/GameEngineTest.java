@@ -1,6 +1,7 @@
 package com.nowakowskikonrad.cardgame.domain.engine;
 
 import com.nowakowskikonrad.cardgame.domain.model.*;
+import com.nowakowskikonrad.cardgame.domain.model.commands.EndTurnCommand;
 import com.nowakowskikonrad.cardgame.domain.model.commands.GameCommand;
 import com.nowakowskikonrad.cardgame.domain.model.commands.PlayCardCommand;
 import io.vavr.control.Either;
@@ -39,7 +40,7 @@ public class GameEngineTest {
                 p2,
                 activePlayer,
                 1,
-                null,
+                GameRules.standard(),
                 0L
         );
     }
@@ -279,5 +280,53 @@ public class GameEngineTest {
         // THEN
         assertTrue(result.isLeft());
         assertEquals(new GameError.DeckTooSmall(), result.getLeft());
+    }
+
+    @Test
+    void shouldEndTurnAndAdvanceToNextPlayer() {
+        // GIVEN
+        GameState state = game(P1_ID, 30, 1, List.of(), 30);
+        GameCommand cmd = new EndTurnCommand(P1_ID);
+
+        // WHEN
+        Either<GameError, GameState> result = engine.makeMove(state, cmd);
+
+        // THEN
+        assertTrue(result.isRight());
+        GameState nextState = result.get();
+        assertEquals(P2_ID, nextState.activePlayerId());
+        assertEquals(2, nextState.turnNumber());
+        assertEquals(GameRules.standard().startingMana(), nextState.getPlayer(P1_ID).mana());
+    }
+
+    @Test
+    void shouldReturnGameEndedErrorWhenGameIsAlreadyFinished() {
+        // GIVEN
+        GameState finishedState = game(P1_ID, 30, 3, List.of(), 0)
+                .finishGame(new PlayerState(P1_ID, 30, 3, List.of(), List.of(), List.of()));
+        GameCommand cmd = new EndTurnCommand(P1_ID);
+
+        // WHEN
+        Either<GameError, GameState> result = engine.makeMove(finishedState, cmd);
+
+        // THEN
+        assertTrue(result.isLeft());
+        assertEquals(new GameError.GameEnded(), result.getLeft());
+    }
+
+    @Test
+    void shouldReturnPlayerNotInGameErrorWhenTargetIsInvalid() {
+        // GIVEN
+        CardInstance fireball = new CardInstance(FIREBALL_ID, "FIREBALL", 4, 2, 0, 0);
+        GameState state = game(P1_ID, 30, 3, List.of(fireball), 20);
+        UUID outsiderId = UUID.randomUUID();
+        GameCommand cmd = new PlayCardCommand(P1_ID, outsiderId, FIREBALL_ID);
+
+        // WHEN
+        Either<GameError, GameState> result = engine.makeMove(state, cmd);
+
+        // THEN
+        assertTrue(result.isLeft());
+        assertEquals(new GameError.PlayerNotInGame(), result.getLeft());
     }
 }

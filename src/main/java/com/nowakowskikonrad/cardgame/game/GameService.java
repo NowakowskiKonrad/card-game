@@ -2,6 +2,7 @@ package com.nowakowskikonrad.cardgame.game;
 
 import com.nowakowskikonrad.cardgame.cardinstance.CardInstanceEntity;
 import com.nowakowskikonrad.cardgame.cardinstance.CardInstanceRepository;
+import com.nowakowskikonrad.cardgame.common.exception.GameNotFoundException;
 import com.nowakowskikonrad.cardgame.common.exception.PlayerNotFoundException;
 import com.nowakowskikonrad.cardgame.domain.engine.GameEngine;
 import com.nowakowskikonrad.cardgame.domain.model.*;
@@ -64,7 +65,8 @@ public class GameService {
 
     @Transactional
     public Either<GameError, UUID> makeMove(UUID gameId, GameCommand command) {
-        GameMatchEntity currentMatchEntity = gameMatchRepository.findByPublicId(gameId);
+        GameMatchEntity currentMatchEntity = gameMatchRepository.findByPublicId(gameId)
+                .orElseThrow(() -> new GameNotFoundException(gameId));
         GameState currentState = currentMatchEntity.getGameStateJson();
 
         Either<GameError, GameState> eitherState = gameEngine.makeMove(currentState, command);

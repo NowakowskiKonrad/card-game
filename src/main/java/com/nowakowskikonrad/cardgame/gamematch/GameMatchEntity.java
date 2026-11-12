@@ -35,6 +35,7 @@ public class GameMatchEntity {
     private PlayerEntity player2;
 
     @Column(nullable = false)
+    @Enumerated(EnumType.STRING)
     private GameStatus status;
 
     private UUID winner;

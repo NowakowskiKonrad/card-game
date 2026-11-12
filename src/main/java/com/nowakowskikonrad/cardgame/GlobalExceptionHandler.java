@@ -2,9 +2,11 @@ package com.nowakowskikonrad.cardgame;
 
 import com.nowakowskikonrad.cardgame.common.exception.CardInstanceNotFoundException;
 import com.nowakowskikonrad.cardgame.common.exception.CardNotFoundException;
+import com.nowakowskikonrad.cardgame.common.exception.GameNotFoundException;
 import com.nowakowskikonrad.cardgame.common.exception.PlayerNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -28,6 +30,27 @@ public class GlobalExceptionHandler {
     public ProblemDetail handleCardInstanceNotFound(CardInstanceNotFoundException ex) {
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
         problemDetail.setTitle("Card instance not found.");
+        return problemDetail;
+    }
+
+    @ExceptionHandler(GameNotFoundException.class)
+    public ProblemDetail handleGameNotFound(GameNotFoundException ex) {
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+        problemDetail.setTitle("Game not found.");
+        return problemDetail;
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ProblemDetail handleIllegalArgument(IllegalArgumentException ex) {
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problemDetail.setTitle("Bad argument.");
+        return problemDetail;
+    }
+
+    @ExceptionHandler(BadCredentialsException.class)
+    public ProblemDetail handleBadCredentials(BadCredentialsException ex) {
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Invalid username or password.");
+        problemDetail.setTitle("Authentication failed.");
         return problemDetail;
     }
 }

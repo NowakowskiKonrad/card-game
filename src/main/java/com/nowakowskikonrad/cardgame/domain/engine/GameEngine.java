@@ -10,6 +10,9 @@ import java.util.*;
 
 public class GameEngine {
     public Either<GameError, GameState> startNewGame (Player p1, Player p2, GameRules gameRules) {
+        if (p1.equals(p2))
+            return Either.left(new GameError.SamePlayerMatch());
+
         if (gameRules == null) gameRules = GameRules.standard();
 
         if (p1.deck().size() < gameRules.minDeckSize() || p2.deck().size() < gameRules.minDeckSize()) {
@@ -62,6 +65,9 @@ public class GameEngine {
     }
 
     public Either<GameError, GameState> makeMove(GameState gameState, GameCommand gameCommand) {
+        if (gameState.status().equals(GameStatus.FINISHED))
+            return Either.left(new GameError.GameEnded());
+
         return switch (gameCommand) {
             case PlayCardCommand cmd -> handlePlayCard(gameState, cmd);
             case EndTurnCommand cmd -> handleEndTurn(gameState, cmd);
@@ -71,6 +77,16 @@ public class GameEngine {
     private Either<GameError, GameState> handlePlayCard(GameState gameState, PlayCardCommand cmd) {
         if (!gameState.activePlayerId().equals(cmd.playerId())) {
             return Either.left(new GameError.NotPlayerTurn());
+        }
+
+        if (!cmd.playerId().equals(gameState.playerOne().playerId())
+                && !cmd.playerId().equals(gameState.playerTwo().playerId())) {
+            return Either.left(new GameError.PlayerNotInGame());
+        }
+
+        if (!cmd.targetId().equals(gameState.playerOne().playerId())
+                && !cmd.targetId().equals(gameState.playerTwo().playerId())) {
+            return Either.left(new GameError.PlayerNotInGame());
         }
 
         PlayerState caster = gameState.getPlayer(cmd.playerId());
@@ -117,7 +133,7 @@ public class GameEngine {
     }
 
     private Either<GameError, GameState> handleEndTurn(GameState gameState, GameCommand cmd) {
-        if (cmd.playerId().equals(gameState.activePlayerId()))
+        if (!cmd.playerId().equals(gameState.activePlayerId()))
             return Either.left(new GameError.NotPlayerTurn());
 
         Random rng = new Random(gameState.initialSeed() + gameState.turnNumber());

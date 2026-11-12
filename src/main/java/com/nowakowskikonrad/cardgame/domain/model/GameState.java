@@ -45,7 +45,7 @@ public record GameState(
 
     public GameState advanceTurn() {
         UUID nextPlayer;
-        if (this.activePlayerId == this.playerOne.playerId()) {
+        if (this.activePlayerId.equals(this.playerOne.playerId())) {
             nextPlayer = this.playerTwo.playerId();
         } else {
             nextPlayer = this.playerOne.playerId();
@@ -54,7 +54,7 @@ public record GameState(
     }
 
     public PlayerState getActivePlayer() {
-        if (this.activePlayerId == this.playerOne.playerId()) {
+        if (this.activePlayerId.equals(this.playerOne.playerId())) {
             return this.playerOne();
         } else {
             return this.playerTwo();
