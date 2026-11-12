@@ -10,6 +10,9 @@ import java.util.*;
 
 public class GameEngine {
     public Either<GameError, GameState> startNewGame (Player p1, Player p2, GameRules gameRules) {
+        if (p1.equals(p2))
+            return Either.left(new GameError.SamePlayerMatch());
+
         if (gameRules == null) gameRules = GameRules.standard();
 
         if (p1.deck().size() < gameRules.minDeckSize() || p2.deck().size() < gameRules.minDeckSize()) {

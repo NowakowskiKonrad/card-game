@@ -61,6 +61,8 @@ public class GameController {
                     ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, e.message());
             case GameError.PlayerNotInGame e ->
                     ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, e.message());
+            case GameError.SamePlayerMatch e ->
+                    ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, e.message());
         };
 
         return ResponseEntity.status(problem.getStatus()).body(problem);

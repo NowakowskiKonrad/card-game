@@ -44,4 +44,11 @@ public sealed interface GameError {
             return "The player is not a part of game!";
         }
     }
+
+    record SamePlayerMatch() implements GameError {
+        @Override
+        public String message() {
+            return "You can't play against yourself :)";
+        }
+    }
 }
