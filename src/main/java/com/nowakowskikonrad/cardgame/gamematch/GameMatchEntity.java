@@ -37,7 +37,6 @@ public class GameMatchEntity {
     @Column(nullable = false)
     private GameStatus status;
 
-    @Column(nullable = false)
     private UUID winner;
 
     @JdbcTypeCode(SqlTypes.JSON)
