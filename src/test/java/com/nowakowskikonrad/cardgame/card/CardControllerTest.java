@@ -2,6 +2,8 @@ package com.nowakowskikonrad.cardgame.card;
 
 import com.nowakowskikonrad.cardgame.card.dto.CardResponse;
 import com.nowakowskikonrad.cardgame.common.exception.CardNotFoundException;
+import com.nowakowskikonrad.cardgame.security.JwtService;
+import com.nowakowskikonrad.cardgame.user.CustomUserDetailsService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -21,6 +23,12 @@ public class CardControllerTest {
 
     @MockitoBean
     private CardService cardService;
+
+    @MockitoBean
+    private JwtService jwtService;
+
+    @MockitoBean
+    private CustomUserDetailsService customUserDetailsService;
 
     @Test
     void shouldReturn404WhenCardMissing() throws Exception {
