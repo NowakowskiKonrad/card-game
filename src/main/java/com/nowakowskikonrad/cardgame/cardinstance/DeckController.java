@@ -3,7 +3,6 @@ package com.nowakowskikonrad.cardgame.cardinstance;
 import com.nowakowskikonrad.cardgame.cardinstance.dtos.AddCardRequest;
 import com.nowakowskikonrad.cardgame.cardinstance.dtos.CardInstanceResponse;
 import com.nowakowskikonrad.cardgame.user.UserPrincipal;
-import io.vavr.NotImplementedError;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -37,6 +36,7 @@ public class DeckController {
 
     @DeleteMapping("/me/cards/{instanceId}")
     public ResponseEntity<?> removeCardFromDeck(@AuthenticationPrincipal UserPrincipal userPrincipal, @PathVariable UUID instanceId) {
-        throw new NotImplementedError();
+        cardInstanceService.removeCardInstance(userPrincipal.getPlayerId(), instanceId);
+        return ResponseEntity.noContent().build();
     }
 }

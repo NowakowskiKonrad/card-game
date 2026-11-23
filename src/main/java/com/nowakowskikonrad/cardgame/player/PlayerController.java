@@ -26,6 +26,6 @@ public class PlayerController {
 
     @GetMapping
     public List<PlayerResponse> getPlayers(@AuthenticationPrincipal UserPrincipal userPrincipal) {
-        throw new NotImplementedError();
+        return playerService.getPlayers(userPrincipal.getPlayerId());
     }
 }

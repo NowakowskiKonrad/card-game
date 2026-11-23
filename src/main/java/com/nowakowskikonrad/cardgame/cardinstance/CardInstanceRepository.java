@@ -10,4 +10,5 @@ public interface CardInstanceRepository extends JpaRepository<CardInstanceEntity
     List<CardInstanceEntity> findByPlayerPublicId(UUID playerEntity);
     Optional<CardInstanceEntity> findByPublicId(UUID publicId);
     long countByPlayerPublicId(UUID playerPublicId);
+    Optional<CardInstanceEntity> findByPublicIdAndPlayerPublicId(UUID publicId, UUID playerPublicId);
 }

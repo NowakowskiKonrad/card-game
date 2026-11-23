@@ -64,4 +64,13 @@ public class CardInstanceService {
                 .map(CardInstanceResponse::fromCardInstance)
                 .toList();
     }
+
+    @Transactional
+    public void removeCardInstance(UUID playerId, UUID instanceId) {
+        CardInstanceEntity cardInstance = cardInstanceRepository
+                .findByPublicIdAndPlayerPublicId(instanceId, playerId)
+                .orElseThrow(() -> new CardInstanceNotFoundException(instanceId));
+
+        cardInstanceRepository.delete(cardInstance);
+    }
 }
