@@ -1,3 +1,10 @@
 package com.nowakowskikonrad.cardgame.auth.dtos;
 
-public record RegisterRequest(String username, String password, String playerName) {}
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+public record RegisterRequest(
+        @NotBlank @Size(min = 3, max = 50) String username,
+        @NotBlank @Size(min = 8, max = 64) String password,
+        @NotBlank @Size(min = 3, max = 50) String playerName
+) {}
