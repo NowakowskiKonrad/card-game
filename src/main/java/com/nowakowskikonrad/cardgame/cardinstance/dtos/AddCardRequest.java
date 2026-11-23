@@ -1,4 +1,9 @@
 package com.nowakowskikonrad.cardgame.cardinstance.dtos;
 
-public record AddCardRequest() {
-}
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+
+public record AddCardRequest(
+        @NotNull Long cardId,
+        @NotNull @Min(1) Long quantity
+) {}

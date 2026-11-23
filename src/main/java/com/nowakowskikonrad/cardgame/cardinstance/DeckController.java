@@ -4,7 +4,9 @@ import com.nowakowskikonrad.cardgame.cardinstance.dtos.AddCardRequest;
 import com.nowakowskikonrad.cardgame.cardinstance.dtos.CardInstanceResponse;
 import com.nowakowskikonrad.cardgame.user.UserPrincipal;
 import io.vavr.NotImplementedError;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -29,8 +31,8 @@ public class DeckController {
     }
 
     @PostMapping("/me/cards")
-    public ResponseEntity<?> addCardToDeck(@AuthenticationPrincipal UserPrincipal userPrincipal, @RequestBody AddCardRequest request) {
-        throw new NotImplementedError();
+    public ResponseEntity<List<CardInstanceResponse>> addCardToDeck(@AuthenticationPrincipal UserPrincipal userPrincipal, @Valid @RequestBody AddCardRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(cardInstanceService.addCardInstance(userPrincipal.getPlayerId(), request));
     }
 
     @DeleteMapping("/me/cards/{instanceId}")
