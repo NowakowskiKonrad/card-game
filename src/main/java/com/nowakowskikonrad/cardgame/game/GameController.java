@@ -1,5 +1,6 @@
 package com.nowakowskikonrad.cardgame.game;
 
+import com.nowakowskikonrad.cardgame.common.exception.GameNotFoundException;
 import com.nowakowskikonrad.cardgame.domain.model.GameError;
 import com.nowakowskikonrad.cardgame.domain.model.commands.GameCommand;
 import com.nowakowskikonrad.cardgame.game.dtos.MatchSummaryResponse;
@@ -16,6 +17,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @RestController
@@ -26,11 +28,12 @@ public class GameController {
 
     @GetMapping("/{matchId}")
     public MatchViewResponse getMatch(@AuthenticationPrincipal UserPrincipal principal, @PathVariable UUID matchId) {
-        throw new NotImplementedError();
+        return gameService.getMatch(principal.getPlayerId(), matchId)
+                .orElseThrow(() -> new GameNotFoundException(matchId));
     }
 
     @GetMapping
-    public List<MatchSummaryResponse> getMyActiveMatches(@AuthenticationPrincipal UserPrincipal principal) {
+    public List<MatchSummaryResponse> getActiveMatches(@AuthenticationPrincipal UserPrincipal principal) {
         throw new NotImplementedError();
     }
 
@@ -40,7 +43,7 @@ public class GameController {
                 && !principal.getPlayerId().equals(request.player2()))
             return handleGameError(new GameError.PlayerNotInGame());
 
-        Either<GameError, UUID> result = gameService.startMatch(request.player1(), request.player2());
+        Either<GameError, MatchViewResponse> result = gameService.startMatch(request.player1(), request.player2());
 
         return result.fold(
                 this::handleGameError,
@@ -53,7 +56,7 @@ public class GameController {
         if (!principal.getPlayerId().equals(command.playerId()))
             return handleGameError(new GameError.NotPlayerTurn());
 
-        Either<GameError, UUID> result = gameService.makeMove(matchId, command);
+        Either<GameError, MatchViewResponse> result = gameService.makeMove(matchId, command);
 
         return result.fold(
                 this::handleGameError,

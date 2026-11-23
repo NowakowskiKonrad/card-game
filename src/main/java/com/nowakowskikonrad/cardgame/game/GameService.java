@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -119,6 +120,14 @@ public class GameService {
                 cardInstanceEntity.getDamageModifier(),
                 cardInstanceEntity.getManaModifier()
         );
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<MatchViewResponse> getMatch(UUID playerId, UUID matchId) {
+        return gameMatchRepository.findByPublicId(matchId)
+                .filter(match -> match.getPlayer1().getPublicId().equals(playerId)
+                        || match.getPlayer2().getPublicId().equals(playerId))
+                .map(match -> MatchViewResponse.from(match, playerId));
     }
 }
 
