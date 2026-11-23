@@ -7,6 +7,7 @@ import com.nowakowskikonrad.cardgame.common.exception.PlayerNotFoundException;
 import com.nowakowskikonrad.cardgame.domain.engine.GameEngine;
 import com.nowakowskikonrad.cardgame.domain.model.*;
 import com.nowakowskikonrad.cardgame.domain.model.commands.GameCommand;
+import com.nowakowskikonrad.cardgame.game.dtos.MatchViewResponse;
 import com.nowakowskikonrad.cardgame.gamelog.GameLogEntity;
 import com.nowakowskikonrad.cardgame.gamelog.GameLogRepository;
 import com.nowakowskikonrad.cardgame.gamematch.GameMatchEntity;
@@ -32,7 +33,7 @@ public class GameService {
     private final GameLogRepository gameLogRepository;
 
     @Transactional
-    public Either<GameError, UUID> startMatch(UUID player1, UUID player2) {
+    public Either<GameError, MatchViewResponse> startMatch(UUID player1, UUID player2) {
         PlayerEntity playerOneEntity = getPlayerEntity(player1);
         PlayerEntity playerTwoEntity = getPlayerEntity(player2);
         Player newPlayerOne = getDomainPlayer(playerOneEntity);
@@ -64,7 +65,7 @@ public class GameService {
     }
 
     @Transactional
-    public Either<GameError, UUID> makeMove(UUID gameId, GameCommand command) {
+    public Either<GameError, MatchViewResponse> makeMove(UUID gameId, GameCommand command) {
         GameMatchEntity currentMatchEntity = gameMatchRepository.findByPublicId(gameId)
                 .orElseThrow(() -> new GameNotFoundException(gameId));
         GameState currentState = currentMatchEntity.getGameStateJson();

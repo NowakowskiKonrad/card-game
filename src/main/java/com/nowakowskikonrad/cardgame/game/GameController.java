@@ -2,16 +2,20 @@ package com.nowakowskikonrad.cardgame.game;
 
 import com.nowakowskikonrad.cardgame.domain.model.GameError;
 import com.nowakowskikonrad.cardgame.domain.model.commands.GameCommand;
+import com.nowakowskikonrad.cardgame.game.dtos.MatchSummaryResponse;
+import com.nowakowskikonrad.cardgame.game.dtos.MatchViewResponse;
 import com.nowakowskikonrad.cardgame.user.UserPrincipal;
+import io.vavr.NotImplementedError;
 import io.vavr.control.Either;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -19,6 +23,16 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class GameController {
     private final GameService gameService;
+
+    @GetMapping("/{matchId}")
+    public MatchViewResponse getMatch(@AuthenticationPrincipal UserPrincipal principal, @PathVariable UUID matchId) {
+        throw new NotImplementedError();
+    }
+
+    @GetMapping
+    public List<MatchSummaryResponse> getMyActiveMatches(@AuthenticationPrincipal UserPrincipal principal) {
+        throw new NotImplementedError();
+    }
 
     @PostMapping
     public ResponseEntity<?> startMatch(@AuthenticationPrincipal UserPrincipal principal, @RequestBody StartMatchRequest request) {

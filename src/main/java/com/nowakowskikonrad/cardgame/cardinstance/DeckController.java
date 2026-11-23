@@ -1,13 +1,13 @@
 package com.nowakowskikonrad.cardgame.cardinstance;
 
+import com.nowakowskikonrad.cardgame.cardinstance.dto.AddCardRequest;
 import com.nowakowskikonrad.cardgame.cardinstance.dto.CardInstanceResponse;
 import com.nowakowskikonrad.cardgame.user.UserPrincipal;
+import io.vavr.NotImplementedError;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
@@ -24,7 +24,17 @@ public class DeckController {
     }
 
     @GetMapping("/me")
-    public List<CardInstanceResponse> getMyCards(@AuthenticationPrincipal UserPrincipal principal) {
+    public List<CardInstanceResponse> getCards(@AuthenticationPrincipal UserPrincipal principal) {
         return cardInstanceService.getPlayerCards(principal.getPlayerId());
+    }
+
+    @PostMapping("/me/cards")
+    public ResponseEntity<?> addCardToDeck(@AuthenticationPrincipal UserPrincipal userPrincipal, @RequestBody AddCardRequest request) {
+        throw new NotImplementedError();
+    }
+
+    @DeleteMapping("/me/cards/{instanceId}")
+    public ResponseEntity<?> removeCardFromDeck(@AuthenticationPrincipal UserPrincipal userPrincipal, @PathVariable UUID instanceId) {
+        throw new NotImplementedError();
     }
 }

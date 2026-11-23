@@ -2,6 +2,7 @@ package com.nowakowskikonrad.cardgame.domain.engine;
 
 import com.nowakowskikonrad.cardgame.domain.model.*;
 import com.nowakowskikonrad.cardgame.domain.model.commands.EndTurnCommand;
+import com.nowakowskikonrad.cardgame.domain.model.commands.ForfeitGameCommand;
 import com.nowakowskikonrad.cardgame.domain.model.commands.GameCommand;
 import com.nowakowskikonrad.cardgame.domain.model.commands.PlayCardCommand;
 import io.vavr.control.Either;
@@ -71,6 +72,7 @@ public class GameEngine {
         return switch (gameCommand) {
             case PlayCardCommand cmd -> handlePlayCard(gameState, cmd);
             case EndTurnCommand cmd -> handleEndTurn(gameState, cmd);
+            case ForfeitGameCommand cmd -> handleForfeitGame(gameState, cmd);
         };
     }
 
@@ -79,18 +81,16 @@ public class GameEngine {
             return Either.left(new GameError.NotPlayerTurn());
         }
 
-        if (!cmd.playerId().equals(gameState.playerOne().playerId())
-                && !cmd.playerId().equals(gameState.playerTwo().playerId())) {
-            return Either.left(new GameError.PlayerNotInGame());
-        }
+        Either<GameError, PlayerState> caster_either = gameState.getPlayer(cmd.playerId());
+        Either<GameError, PlayerState> target_either = gameState.getPlayer(cmd.targetId());
 
-        if (!cmd.targetId().equals(gameState.playerOne().playerId())
-                && !cmd.targetId().equals(gameState.playerTwo().playerId())) {
-            return Either.left(new GameError.PlayerNotInGame());
-        }
+        if (caster_either.isLeft())
+            return Either.left(caster_either.getLeft());
+        if (target_either.isLeft())
+            return Either.left(target_either.getLeft());
 
-        PlayerState caster = gameState.getPlayer(cmd.playerId());
-        PlayerState target = gameState.getPlayer(cmd.targetId());
+        PlayerState caster = caster_either.get();
+        PlayerState target = target_either.get();
 
         Optional<CardInstance> playedCardOpt = caster.hand().stream()
                 .filter(c -> c.card().equals(cmd.cardId()))
@@ -122,7 +122,7 @@ public class GameEngine {
         }
 
         if (target.hp() <= 0) {
-            PlayerState winner = selfCast ? gameState.getOpponent(caster.playerId()) : caster;
+            PlayerState winner = selfCast ? gameState.getOpponent(caster.playerId()).get() : caster;
             return Either.right(gameState.finishGame(winner));
         }
 
@@ -146,5 +146,12 @@ public class GameEngine {
         GameState newGameState = gameState.withPlayer(newPlayerState).advanceTurn();
 
         return Either.right(newGameState);
+    }
+
+    private Either<GameError, GameState> handleForfeitGame(GameState gameState, ForfeitGameCommand cmd) {
+        Either<GameError, PlayerState> opponent = gameState.getOpponent(cmd.playerId());
+        if (opponent.isLeft())
+            return Either.left(opponent.getLeft());
+        return Either.right(gameState.finishGame(opponent.get()));
     }
 }
