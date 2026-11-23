@@ -1,4 +1,4 @@
-package com.nowakowskikonrad.cardgame.game;
+package com.nowakowskikonrad.cardgame.game.dtos;
 
 import java.util.UUID;
 

@@ -5,19 +5,17 @@ import com.nowakowskikonrad.cardgame.domain.model.GameError;
 import com.nowakowskikonrad.cardgame.domain.model.commands.GameCommand;
 import com.nowakowskikonrad.cardgame.game.dtos.MatchSummaryResponse;
 import com.nowakowskikonrad.cardgame.game.dtos.MatchViewResponse;
+import com.nowakowskikonrad.cardgame.game.dtos.StartMatchRequest;
 import com.nowakowskikonrad.cardgame.user.UserPrincipal;
-import io.vavr.NotImplementedError;
 import io.vavr.control.Either;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 @RestController
@@ -33,8 +31,8 @@ public class GameController {
     }
 
     @GetMapping
-    public List<MatchSummaryResponse> getActiveMatches(@AuthenticationPrincipal UserPrincipal principal) {
-        throw new NotImplementedError();
+    public List<MatchSummaryResponse> getActiveMatches() {
+        return gameService.getActiveMatches();
     }
 
     @PostMapping
@@ -43,7 +41,7 @@ public class GameController {
                 && !principal.getPlayerId().equals(request.player2()))
             return handleGameError(new GameError.PlayerNotInGame());
 
-        Either<GameError, MatchViewResponse> result = gameService.startMatch(request.player1(), request.player2());
+        Either<GameError, MatchViewResponse> result = gameService.startMatch(principal.getPlayerId(), request);
 
         return result.fold(
                 this::handleGameError,
