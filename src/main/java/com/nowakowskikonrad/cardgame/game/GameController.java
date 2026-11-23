@@ -8,6 +8,7 @@ import com.nowakowskikonrad.cardgame.game.dtos.MatchViewResponse;
 import com.nowakowskikonrad.cardgame.game.dtos.StartMatchRequest;
 import com.nowakowskikonrad.cardgame.user.UserPrincipal;
 import io.vavr.control.Either;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -36,7 +37,7 @@ public class GameController {
     }
 
     @PostMapping
-    public ResponseEntity<?> startMatch(@AuthenticationPrincipal UserPrincipal principal, @RequestBody StartMatchRequest request) {
+    public ResponseEntity<?> startMatch(@AuthenticationPrincipal UserPrincipal principal, @Valid @RequestBody StartMatchRequest request) {
         if (!principal.getPlayerId().equals(request.player1())
                 && !principal.getPlayerId().equals(request.player2()))
             return handleGameError(new GameError.PlayerNotInGame());
