@@ -1,7 +1,7 @@
 package com.nowakowskikonrad.cardgame.player;
 
 import com.nowakowskikonrad.cardgame.common.exception.PlayerNotFoundException;
-import com.nowakowskikonrad.cardgame.player.dto.PlayerResponse;
+import com.nowakowskikonrad.cardgame.player.dtos.PlayerResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 

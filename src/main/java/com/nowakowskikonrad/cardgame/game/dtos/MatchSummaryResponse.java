@@ -1,7 +1,7 @@
 package com.nowakowskikonrad.cardgame.game.dtos;
 
 import com.nowakowskikonrad.cardgame.gamematch.GameMatchEntity;
-import com.nowakowskikonrad.cardgame.player.dto.PlayerResponse;
+import com.nowakowskikonrad.cardgame.player.dtos.PlayerResponse;
 
 import java.time.Instant;
 import java.util.UUID;

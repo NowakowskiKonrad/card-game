@@ -1,7 +1,7 @@
 package com.nowakowskikonrad.cardgame.cardinstance;
 
-import com.nowakowskikonrad.cardgame.cardinstance.dto.AddCardRequest;
-import com.nowakowskikonrad.cardgame.cardinstance.dto.CardInstanceResponse;
+import com.nowakowskikonrad.cardgame.cardinstance.dtos.AddCardRequest;
+import com.nowakowskikonrad.cardgame.cardinstance.dtos.CardInstanceResponse;
 import com.nowakowskikonrad.cardgame.user.UserPrincipal;
 import io.vavr.NotImplementedError;
 import lombok.RequiredArgsConstructor;

@@ -1,4 +1,4 @@
-package com.nowakowskikonrad.cardgame.cardinstance.dto;
+package com.nowakowskikonrad.cardgame.cardinstance.dtos;
 
 import com.nowakowskikonrad.cardgame.cardinstance.CardInstanceEntity;
 import com.nowakowskikonrad.cardgame.domain.model.CardInstance;

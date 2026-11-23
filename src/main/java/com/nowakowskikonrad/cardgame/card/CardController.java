@@ -1,6 +1,6 @@
 package com.nowakowskikonrad.cardgame.card;
 
-import com.nowakowskikonrad.cardgame.card.dto.CardResponse;
+import com.nowakowskikonrad.cardgame.card.dtos.CardResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;

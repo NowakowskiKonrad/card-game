@@ -1,6 +1,6 @@
 package com.nowakowskikonrad.cardgame.cardinstance;
 
-import com.nowakowskikonrad.cardgame.cardinstance.dto.CardInstanceResponse;
+import com.nowakowskikonrad.cardgame.cardinstance.dtos.CardInstanceResponse;
 import com.nowakowskikonrad.cardgame.common.exception.CardInstanceNotFoundException;
 import com.nowakowskikonrad.cardgame.common.exception.PlayerNotFoundException;
 import com.nowakowskikonrad.cardgame.player.PlayerRepository;

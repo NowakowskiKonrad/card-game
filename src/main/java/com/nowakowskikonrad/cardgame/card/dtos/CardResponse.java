@@ -1,4 +1,4 @@
-package com.nowakowskikonrad.cardgame.card.dto;
+package com.nowakowskikonrad.cardgame.card.dtos;
 
 import com.nowakowskikonrad.cardgame.card.CardEntity;
 

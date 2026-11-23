@@ -1,6 +1,6 @@
 package com.nowakowskikonrad.cardgame.game.dtos;
 
-import com.nowakowskikonrad.cardgame.cardinstance.dto.CardInstanceResponse;
+import com.nowakowskikonrad.cardgame.cardinstance.dtos.CardInstanceResponse;
 import com.nowakowskikonrad.cardgame.domain.model.GameRules;
 import com.nowakowskikonrad.cardgame.domain.model.GameState;
 import com.nowakowskikonrad.cardgame.domain.model.GameStatus;

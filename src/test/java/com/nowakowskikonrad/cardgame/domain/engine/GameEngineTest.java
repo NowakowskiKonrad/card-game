@@ -113,8 +113,8 @@ public class GameEngineTest {
         GameState result = engine.makeMove(state, cmd).get();
 
         // THEN
-        PlayerState target = result.getPlayer(P2_ID);
-        PlayerState caster = result.getPlayer(P1_ID);
+        PlayerState target = result.getPlayer(P2_ID).get();
+        PlayerState caster = result.getPlayer(P1_ID).get();
 
         assertEquals(expectedHp, target.hp());
         assertEquals(expectedMana, caster.mana());
@@ -178,12 +178,12 @@ public class GameEngineTest {
         GameState result = engine.makeMove(state, cmd).get();
 
         // THEN
-        PlayerState caster = result.getPlayer(P1_ID);
+        PlayerState caster = result.getPlayer(P1_ID).get();
         assertEquals(13, caster.hp());
         assertEquals(2, caster.mana());
         assertTrue(caster.hand().isEmpty());
 
-        PlayerState opponent = result.getPlayer(P2_ID);
+        PlayerState opponent = result.getPlayer(P2_ID).get();
         assertEquals(4, opponent.hp());
         assertEquals(3, opponent.mana());
         assertTrue(opponent.hand().isEmpty());
@@ -200,7 +200,7 @@ public class GameEngineTest {
         GameState result = engine.makeMove(state, cmd).get();
 
         // THEN
-        PlayerState caster = result.getPlayer(P1_ID);
+        PlayerState caster = result.getPlayer(P1_ID).get();
         assertEquals(3, caster.mana());
     }
 
@@ -296,7 +296,7 @@ public class GameEngineTest {
         GameState nextState = result.get();
         assertEquals(P2_ID, nextState.activePlayerId());
         assertEquals(2, nextState.turnNumber());
-        assertEquals(GameRules.standard().startingMana(), nextState.getPlayer(P1_ID).mana());
+        assertEquals(GameRules.standard().startingMana(), nextState.getPlayer(P1_ID).get().mana());
     }
 
     @Test
