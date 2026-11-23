@@ -1,7 +1,11 @@
 package com.nowakowskikonrad.cardgame.game;
 
+import com.nowakowskikonrad.cardgame.common.exception.GameNotFoundException;
 import com.nowakowskikonrad.cardgame.domain.model.GameError;
 import com.nowakowskikonrad.cardgame.domain.model.commands.GameCommand;
+import com.nowakowskikonrad.cardgame.game.dtos.MatchSummaryResponse;
+import com.nowakowskikonrad.cardgame.game.dtos.MatchViewResponse;
+import com.nowakowskikonrad.cardgame.game.dtos.StartMatchRequest;
 import com.nowakowskikonrad.cardgame.user.UserPrincipal;
 import io.vavr.control.Either;
 import lombok.RequiredArgsConstructor;
@@ -9,9 +13,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -20,13 +24,24 @@ import java.util.UUID;
 public class GameController {
     private final GameService gameService;
 
+    @GetMapping("/{matchId}")
+    public MatchViewResponse getMatch(@AuthenticationPrincipal UserPrincipal principal, @PathVariable UUID matchId) {
+        return gameService.getMatch(principal.getPlayerId(), matchId)
+                .orElseThrow(() -> new GameNotFoundException(matchId));
+    }
+
+    @GetMapping
+    public List<MatchSummaryResponse> getActiveMatches() {
+        return gameService.getActiveMatches();
+    }
+
     @PostMapping
     public ResponseEntity<?> startMatch(@AuthenticationPrincipal UserPrincipal principal, @RequestBody StartMatchRequest request) {
         if (!principal.getPlayerId().equals(request.player1())
                 && !principal.getPlayerId().equals(request.player2()))
             return handleGameError(new GameError.PlayerNotInGame());
 
-        Either<GameError, UUID> result = gameService.startMatch(request.player1(), request.player2());
+        Either<GameError, MatchViewResponse> result = gameService.startMatch(principal.getPlayerId(), request);
 
         return result.fold(
                 this::handleGameError,
@@ -39,7 +54,7 @@ public class GameController {
         if (!principal.getPlayerId().equals(command.playerId()))
             return handleGameError(new GameError.NotPlayerTurn());
 
-        Either<GameError, UUID> result = gameService.makeMove(matchId, command);
+        Either<GameError, MatchViewResponse> result = gameService.makeMove(matchId, command);
 
         return result.fold(
                 this::handleGameError,

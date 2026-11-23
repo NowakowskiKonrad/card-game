@@ -9,4 +9,6 @@ import java.util.UUID;
 public interface CardInstanceRepository extends JpaRepository<CardInstanceEntity, Long> {
     List<CardInstanceEntity> findByPlayerPublicId(UUID playerEntity);
     Optional<CardInstanceEntity> findByPublicId(UUID publicId);
+    long countByPlayerPublicId(UUID playerPublicId);
+    Optional<CardInstanceEntity> findByPublicIdAndPlayerPublicId(UUID publicId, UUID playerPublicId);
 }

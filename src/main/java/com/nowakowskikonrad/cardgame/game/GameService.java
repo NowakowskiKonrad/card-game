@@ -7,6 +7,9 @@ import com.nowakowskikonrad.cardgame.common.exception.PlayerNotFoundException;
 import com.nowakowskikonrad.cardgame.domain.engine.GameEngine;
 import com.nowakowskikonrad.cardgame.domain.model.*;
 import com.nowakowskikonrad.cardgame.domain.model.commands.GameCommand;
+import com.nowakowskikonrad.cardgame.game.dtos.MatchSummaryResponse;
+import com.nowakowskikonrad.cardgame.game.dtos.MatchViewResponse;
+import com.nowakowskikonrad.cardgame.game.dtos.StartMatchRequest;
 import com.nowakowskikonrad.cardgame.gamelog.GameLogEntity;
 import com.nowakowskikonrad.cardgame.gamelog.GameLogRepository;
 import com.nowakowskikonrad.cardgame.gamematch.GameMatchEntity;
@@ -20,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -32,9 +36,9 @@ public class GameService {
     private final GameLogRepository gameLogRepository;
 
     @Transactional
-    public Either<GameError, UUID> startMatch(UUID player1, UUID player2) {
-        PlayerEntity playerOneEntity = getPlayerEntity(player1);
-        PlayerEntity playerTwoEntity = getPlayerEntity(player2);
+    public Either<GameError, MatchViewResponse> startMatch(UUID theOneWhoStarts, StartMatchRequest request) {
+        PlayerEntity playerOneEntity = getPlayerEntity(request.player1());
+        PlayerEntity playerTwoEntity = getPlayerEntity(request.player2());
         Player newPlayerOne = getDomainPlayer(playerOneEntity);
         Player newPlayerTwo = getDomainPlayer(playerTwoEntity);
         Either<GameError, GameState> newGameEither = gameEngine.startNewGame(
@@ -60,11 +64,11 @@ public class GameService {
 
         gameMatchRepository.save(newMatch);
 
-        return Either.right(newMatch.getPublicId());
+        return Either.right(MatchViewResponse.from(newMatch, theOneWhoStarts));
     }
 
     @Transactional
-    public Either<GameError, UUID> makeMove(UUID gameId, GameCommand command) {
+    public Either<GameError, MatchViewResponse> makeMove(UUID gameId, GameCommand command) {
         GameMatchEntity currentMatchEntity = gameMatchRepository.findByPublicId(gameId)
                 .orElseThrow(() -> new GameNotFoundException(gameId));
         GameState currentState = currentMatchEntity.getGameStateJson();
@@ -93,7 +97,7 @@ public class GameService {
         );
         gameLogRepository.save(gameLog);
 
-        return Either.right(nextMatchEntity.getPublicId());
+        return Either.right(MatchViewResponse.from(nextMatchEntity, command.playerId()));
     }
 
     private PlayerEntity getPlayerEntity(UUID playerId) {
@@ -118,6 +122,22 @@ public class GameService {
                 cardInstanceEntity.getDamageModifier(),
                 cardInstanceEntity.getManaModifier()
         );
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<MatchViewResponse> getMatch(UUID playerId, UUID matchId) {
+        return gameMatchRepository.findByPublicId(matchId)
+                .filter(match -> match.getPlayer1().getPublicId().equals(playerId)
+                        || match.getPlayer2().getPublicId().equals(playerId))
+                .map(match -> MatchViewResponse.from(match, playerId));
+    }
+
+    @Transactional(readOnly = true)
+    public List<MatchSummaryResponse> getActiveMatches() {
+        return gameMatchRepository.findByStatusOrderByCreatedAtDesc(GameStatus.IN_PROGRESS)
+                .stream()
+                .map(MatchSummaryResponse::from)
+                .toList();
     }
 }
 

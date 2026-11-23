@@ -1,5 +1,7 @@
 package com.nowakowskikonrad.cardgame.domain.model;
 
+import io.vavr.control.Either;
+
 import java.util.UUID;
 
 public record GameState(
@@ -13,16 +15,18 @@ public record GameState(
         GameRules gameRules,
         long initialSeed
 ) {
-    public PlayerState getPlayer(UUID playerId) {
-        if (playerOne.playerId().equals(playerId)) return playerOne;
-        if (playerTwo.playerId().equals(playerId)) return playerTwo;
-        throw new IllegalArgumentException("Player not found: " + playerId);
+    public Either<GameError, PlayerState> getPlayer(UUID playerId) {
+        if (playerOne.playerId().equals(playerId)) return Either.right(playerOne);
+        if (playerTwo.playerId().equals(playerId)) return Either.right(playerTwo);
+
+        return Either.left(new GameError.PlayerNotInGame());
     }
 
-    public PlayerState getOpponent(UUID playerId) {
-        if (playerOne.playerId().equals(playerId)) return playerTwo;
-        if (playerTwo.playerId().equals(playerId)) return playerOne;
-        throw new IllegalArgumentException("Player not found: " + playerId);
+    public Either<GameError, PlayerState> getOpponent(UUID playerId) {
+        if (playerOne.playerId().equals(playerId)) return Either.right(playerTwo);
+        if (playerTwo.playerId().equals(playerId)) return Either.right(playerOne);
+
+        return Either.left(new GameError.PlayerNotInGame());
     }
 
     public GameState withPlayer(PlayerState updated) {
