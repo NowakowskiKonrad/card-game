@@ -132,6 +132,7 @@ public class GameService {
                 .map(match -> MatchViewResponse.from(match, playerId));
     }
 
+    @Transactional(readOnly = true)
     public List<MatchSummaryResponse> getActiveMatches() {
         return gameMatchRepository.findByStatusOrderByCreatedAtDesc(GameStatus.IN_PROGRESS)
                 .stream()

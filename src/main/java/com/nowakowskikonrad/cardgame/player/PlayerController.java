@@ -2,7 +2,6 @@ package com.nowakowskikonrad.cardgame.player;
 
 import com.nowakowskikonrad.cardgame.player.dtos.PlayerResponse;
 import com.nowakowskikonrad.cardgame.user.UserPrincipal;
-import io.vavr.NotImplementedError;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
